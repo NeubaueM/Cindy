@@ -947,7 +947,7 @@
       const reversed = [...state.completedRounds].reverse();
       reversed.forEach(r => {
         const splitHtml = r.splits.length > 0
-          ? `<div class="round-splits">${r.splits.map(s => `<span class="split-tag">${getShortLabel(s)}:${formatPrecise(s.durationSec)}</span>`).join('')}</div>`
+          ? `<div class="round-splits">${r.splits.map(s => `<span class="split-tag">${getShortLabel(s)}: ${formatPrecise(s.durationSec)}</span>`).join('')}</div>`
           : '';
         html += `
           <div class="round-item">
@@ -1013,7 +1013,7 @@
       } else {
         sumList.innerHTML = workoutRecord.rounds.map(r => {
           const splitHtml = r.splits.length > 0
-            ? `<div class="round-splits">${r.splits.map(s => `<span class="split-tag">${getShortLabel(s)}:${formatPrecise(s.durationSec)}</span>`).join('')}</div>`
+            ? `<div class="round-splits">${r.splits.map(s => `<span class="split-tag">${getShortLabel(s)}: ${formatPrecise(s.durationSec)}</span>`).join('')}</div>`
             : '';
           return `
             <div class="round-item">
@@ -1065,4 +1065,113 @@
 
       workouts.forEach(w => {
         const durStr = String(w.durationMin).replace('.', ',');
-        if (!w.rounds || w.
+        if (!w.rounds || w.rounds.length === 0) {
+          rows.push([
+            w.date, w.startTime, durStr,
+            w.config.pullups, w.config.pushups, w.config.squats,
+            0, 0, 0, '', '', ''
+          ].join(';'));
+        } else {
+          w.rounds.forEach(r => {
+            const getSplit = (name) => {
+              const found = (r.splits || []).find(s => s.name === name);
+              return found ? String(found.durationSec).replace('.', ',') : '';
+            };
+            rows.push([
+              w.date,
+              w.startTime,
+              durStr,
+              w.config.pullups,
+              w.config.pushups,
+              w.config.squats,
+              w.totalRounds,
+              r.round,
+              String(r.durationSec).replace('.', ','),
+              getSplit('Klimmzüge'),
+              getSplit('Liegestützen'),
+              getSplit('Squats')
+            ].join(';'));
+          });
+        }
+      });
+
+      return '\uFEFF' + rows.join('\n');
+    }
+
+    function triggerDownload(csvText, filename) {
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadSingleCSV(workout) {
+      if (!workout) return;
+      const safeDate = workout.date.replace(/\./g, '-');
+      const safeTime = workout.startTime.replace(':', '-');
+      const csv = buildCSVContent([workout]);
+      triggerDownload(csv, `Cindy_${safeDate}_${safeTime}.csv`);
+    }
+
+    function exportAllCSV() {
+      const workouts = getWorkouts();
+      if (workouts.length === 0) {
+        alert('Noch keine Trainings zum Exportieren vorhanden.');
+        return;
+      }
+      const csv = buildCSVContent(workouts);
+      triggerDownload(csv, `Cindy_Gesamtverlauf_${new Date().toLocaleDateString('de-DE').replace(/\./g, '-')}.csv`);
+    }
+
+    function renderHistoryAndStats() {
+      const workouts = getWorkouts();
+      document.getElementById('statWorkouts').textContent = workouts.length;
+
+      if (workouts.length === 0) {
+        document.getElementById('statBestRounds').textContent = '0';
+        document.getElementById('statAvgPace').textContent = '–';
+        document.getElementById('historyList').innerHTML = `
+          <div style="color: var(--muted); font-size: 0.85rem; text-align: center; padding: 14px;">
+            Noch keine Trainings aufgezeichnet. Starte dein erstes Cindy-WOD!
+          </div>`;
+        return;
+      }
+
+      const bestRounds = Math.max(...workouts.map(w => w.totalRounds));
+      const validAvg = workouts.filter(w => w.avgRoundSec > 0);
+      const overallAvg = validAvg.length > 0
+        ? validAvg.reduce((sum, w) => sum + w.avgRoundSec, 0) / validAvg.length
+        : 0;
+
+      document.getElementById('statBestRounds').textContent = bestRounds;
+      document.getElementById('statAvgPace').textContent = overallAvg > 0 ? formatPrecise(overallAvg) : '–';
+
+      document.getElementById('historyList').innerHTML = workouts.slice(0, 15).map(w => `
+        <div class="history-item">
+          <div class="history-header">
+            <span class="history-date">📅 ${w.date} • ${w.startTime} Uhr (${w.durationMin} Min)</span>
+            <span class="history-score">${w.totalRounds} Runden</span>
+          </div>
+          <div class="history-meta">
+            <span>Schema: ${w.config.pullups}/${w.config.pushups}/${w.config.squats} (${w.totalReps} Reps)</span>
+            <span>Ø ${w.avgRoundSec > 0 ? formatPrecise(w.avgRoundSec) : '–'}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function backToMenu() {
+      document.getElementById('headerBadge').textContent = 'AMRAP WOD';
+      renderHistoryAndStats();
+      switchView('menuView');
+    }
+
+    renderHistoryAndStats();
+  </script>
+</body>
+</html>
