@@ -214,8 +214,8 @@
     }
 
     .btn-sm {
-      padding: 10px 14px;
-      font-size: 0.85rem;
+      padding: 8px 12px;
+      font-size: 0.8rem;
       border-radius: 10px;
       width: auto;
     }
@@ -292,14 +292,14 @@
     }
 
     .btn-sub {
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       font-weight: 500;
-      opacity: 0.85;
+      opacity: 0.9;
     }
 
     /* Rounds List */
     .rounds-list {
-      max-height: 280px;
+      max-height: 300px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -309,7 +309,7 @@
     .round-item {
       background: var(--card-elevated);
       border-radius: 12px;
-      padding: 12px 14px;
+      padding: 10px 14px;
       border-left: 4px solid var(--green);
     }
 
@@ -320,23 +320,25 @@
     .round-top {
       display: flex;
       justify-content: space-between;
+      align-items: center;
       font-weight: 700;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
     }
 
     .round-splits {
       display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
+      gap: 6px;
+      flex-wrap: nowrap;
       margin-top: 6px;
-      font-size: 0.78rem;
-      color: var(--muted);
+      font-size: 0.76rem;
+      color: #cbd5e1;
     }
 
     .split-tag {
-      background: rgba(255,255,255,0.06);
-      padding: 3px 8px;
+      background: rgba(255,255,255,0.07);
+      padding: 2px 7px;
       border-radius: 6px;
+      white-space: nowrap;
     }
 
     /* Stats & History */
@@ -480,7 +482,7 @@
             </div>
           </div>
           <div class="input-box">
-            <label>Klimmzüge</label>
+            <label>Klimmzüge (KZ)</label>
             <div class="stepper">
               <button type="button" onclick="adjustValue('pullupsInput', -1, 1, 100)">−</button>
               <input type="number" id="pullupsInput" value="5" min="1" max="100" />
@@ -488,7 +490,7 @@
             </div>
           </div>
           <div class="input-box">
-            <label>Liegestützen</label>
+            <label>Liegestützen (LS)</label>
             <div class="stepper">
               <button type="button" onclick="adjustValue('pushupsInput', -1, 1, 200)">−</button>
               <input type="number" id="pushupsInput" value="10" min="1" max="200" />
@@ -496,7 +498,7 @@
             </div>
           </div>
           <div class="input-box">
-            <label>Squats</label>
+            <label>Squats (SQ)</label>
             <div class="stepper">
               <button type="button" onclick="adjustValue('squatsInput', -1, 1, 300)">−</button>
               <input type="number" id="squatsInput" value="15" min="1" max="300" />
@@ -541,7 +543,7 @@
     <!-- AKTIVES WORKOUT -->
     <section id="workoutView" class="view">
       <div class="timer-hero">
-        <div style="font-size: 0.8rem; color: var(--muted); font-weight: 700;" id="activeExerciseTitle">
+        <div style="font-size: 0.82rem; color: var(--accent); font-weight: 800; letter-spacing: 0.5px;" id="activeExerciseTitle">
           AKTUELL: KLIMMZÜGE (5)
         </div>
         <div class="timer-display" id="timerDisplay">20:00</div>
@@ -563,20 +565,22 @@
 
       <div class="action-buttons">
         <button class="btn btn-blue" id="switchExerciseBtn" onclick="nextExercise()">
-          <span>🔄 NÄCHSTE ÜBUNG</span>
-          <span class="btn-sub" id="nextExerciseHint">Wechsel zu: Liegestützen</span>
+          <span id="nextExerciseMainLabel">🔄 NÄCHSTE ÜBUNG</span>
+          <span class="btn-sub" id="nextExerciseHint">Danach: Liegestützen (10)</span>
         </button>
 
         <button class="btn btn-green" onclick="completeRound()">
           <span>✅ RUNDE FERTIG</span>
-          <span class="btn-sub">Runde abschließen & nächste starten</span>
+          <span class="btn-sub">Runde direkt abschließen & neue starten</span>
         </button>
       </div>
 
       <div class="card">
         <div class="toolbar">
           <h2 style="margin:0;">Rundenprotokoll</h2>
-          <button class="btn btn-secondary btn-sm" style="color: var(--danger);" onclick="abortWorkout()">Abbrechen</button>
+          <button class="btn btn-secondary btn-sm" style="color: var(--accent); border-color: rgba(249,115,22,0.35);" onclick="openFinishEarlyModal()">
+            ⏹ Beenden & Speichern
+          </button>
         </div>
         <div class="rounds-list" id="roundsList">
           <div style="color: var(--muted); font-size: 0.85rem; text-align: center; padding: 12px;">
@@ -642,8 +646,24 @@
     </div>
   </div>
 
+  <!-- FRÜHZEITIG BEENDEN MODAL -->
+  <div class="modal-backdrop" id="finishEarlyModal">
+    <div class="modal">
+      <div class="watch-icon">🏁</div>
+      <h3>Training jetzt beenden?</h3>
+      <p>Möchtest du die Session vorzeitig beenden? Deine bisherigen Runden werden trotzdem gespeichert und als CSV exportiert.</p>
+      <div class="modal-actions">
+        <button class="btn btn-primary" onclick="confirmFinishEarly()">
+          Ja, beenden & speichern
+        </button>
+        <button class="btn btn-secondary" onclick="closeFinishEarlyModal()">
+          Weitertrainieren
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    // Service Worker registrieren
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
@@ -664,7 +684,7 @@
       currentExerciseIdx: 0,
       roundStartMs: 0,
       exerciseStartMs: 0,
-      currentSplits: [], // { name, durationSec }
+      currentSplits: [], // { name, short, durationSec }
       completedRounds: [] // { round, durationSec, splits }
     };
 
@@ -703,6 +723,19 @@
 
     function closeWatchModal() {
       document.getElementById('watchModal').classList.remove('open');
+    }
+
+    function openFinishEarlyModal() {
+      document.getElementById('finishEarlyModal').classList.add('open');
+    }
+
+    function closeFinishEarlyModal() {
+      document.getElementById('finishEarlyModal').classList.remove('open');
+    }
+
+    function confirmFinishEarly() {
+      closeFinishEarlyModal();
+      finishWorkout(true);
     }
 
     async function requestWakeLock() {
@@ -754,9 +787,9 @@
         timerInterval: null,
         config: { pullups, pushups, squats },
         exercises: [
-          { name: 'Klimmzüge', reps: pullups },
-          { name: 'Liegestützen', reps: pushups },
-          { name: 'Squats', reps: squats }
+          { name: 'Klimmzüge', short: 'KZ', reps: pullups },
+          { name: 'Liegestützen', short: 'LS', reps: pushups },
+          { name: 'Squats', short: 'SQ', reps: squats }
         ],
         currentExerciseIdx: 0,
         roundStartMs: Date.now(),
@@ -794,17 +827,25 @@
       document.getElementById('currentExerciseTimer').textContent = formatTime((now - state.exerciseStartMs) / 1000);
 
       if (rem <= 0) {
-        finishWorkout();
+        finishWorkout(false);
       }
     }
 
     function updateExerciseUI() {
       const cur = state.exercises[state.currentExerciseIdx];
+      const isLastExercise = state.currentExerciseIdx === state.exercises.length - 1;
       const next = state.exercises[(state.currentExerciseIdx + 1) % state.exercises.length];
+
       document.getElementById('activeExerciseTitle').textContent =
-        `AKTUELL: ${cur.name.toUpperCase()} (${cur.reps})`;
-      document.getElementById('nextExerciseHint').textContent =
-        `Wechsel zu: ${next.name} (${next.reps})`;
+        `RUNDE ${state.completedRounds.length + 1} • ${cur.name.toUpperCase()} (${cur.reps})`;
+
+      if (isLastExercise) {
+        document.getElementById('nextExerciseMainLabel').textContent = '🔄 NÄCHSTE ÜBUNG (NEUE RUNDE)';
+        document.getElementById('nextExerciseHint').textContent = `Schließt Runde ${state.completedRounds.length + 1} ab → ${next.name} (${next.reps})`;
+      } else {
+        document.getElementById('nextExerciseMainLabel').textContent = '🔄 NÄCHSTE ÜBUNG';
+        document.getElementById('nextExerciseHint').textContent = `Danach: ${next.name} (${next.reps})`;
+      }
     }
 
     function nextExercise() {
@@ -815,14 +856,32 @@
 
       state.currentSplits.push({
         name: cur.name,
+        short: cur.short,
         durationSec: Number(splitSec.toFixed(1))
       });
 
-      state.currentExerciseIdx = (state.currentExerciseIdx + 1) % state.exercises.length;
-      state.exerciseStartMs = now;
+      // Nach der 3. Übung (Squats) automatisch Runde abschließen & neue Runde mit Übung 1 starten
+      if (state.currentExerciseIdx === state.exercises.length - 1) {
+        const roundDuration = (now - state.roundStartMs) / 1000;
+        state.completedRounds.push({
+          round: state.completedRounds.length + 1,
+          durationSec: Number(roundDuration.toFixed(1)),
+          splits: [...state.currentSplits]
+        });
+
+        state.currentSplits = [];
+        state.currentExerciseIdx = 0;
+        state.roundStartMs = now;
+        state.exerciseStartMs = now;
+        beep(1040, 0.15);
+      } else {
+        state.currentExerciseIdx += 1;
+        state.exerciseStartMs = now;
+        beep(660, 0.1);
+      }
+
       updateExerciseUI();
       renderLiveRounds();
-      beep(660, 0.1);
     }
 
     function completeRound() {
@@ -831,12 +890,13 @@
       const roundDuration = (now - state.roundStartMs) / 1000;
 
       // Falls während der Runde mindestens einmal "Nächste Übung" gedrückt wurde,
-      // wird die letzte laufende Übung ebenfalls sauber abgeschlossen.
+      // wird die aktuell laufende Übung ebenfalls noch sauber erfasst
       if (state.currentSplits.length > 0) {
         const lastSplitSec = (now - state.exerciseStartMs) / 1000;
         const cur = state.exercises[state.currentExerciseIdx];
         state.currentSplits.push({
           name: cur.name,
+          short: cur.short,
           durationSec: Number(lastSplitSec.toFixed(1))
         });
       }
@@ -847,7 +907,7 @@
         splits: [...state.currentSplits]
       });
 
-      // Reset für nächste Runde
+      // Reset für nächste Runde bei Übung 1
       state.currentSplits = [];
       state.currentExerciseIdx = 0;
       state.roundStartMs = now;
@@ -857,14 +917,21 @@
       beep(1040, 0.15);
     }
 
+    function getShortLabel(split) {
+      if (split.short) return split.short;
+      if (split.name === 'Klimmzüge') return 'KZ';
+      if (split.name === 'Liegestützen') return 'LS';
+      if (split.name === 'Squats') return 'SQ';
+      return split.name;
+    }
+
     function renderLiveRounds() {
       const container = document.getElementById('roundsList');
       let html = '';
 
-      // Aktuelle Runde oben anzeigen, falls schon Splits gedrückt wurden
       if (state.currentSplits.length > 0) {
         const splitBadges = state.currentSplits
-          .map(s => `<span class="split-tag">${s.name}: ${formatPrecise(s.durationSec)}</span>`)
+          .map(s => `<span class="split-tag">${getShortLabel(s)}: ${formatPrecise(s.durationSec)}</span>`)
           .join('');
         html += `
           <div class="round-item active-round">
@@ -877,11 +944,10 @@
         `;
       }
 
-      // Abgeschlossene Runden (neueste zuerst)
       const reversed = [...state.completedRounds].reverse();
       reversed.forEach(r => {
         const splitHtml = r.splits.length > 0
-          ? `<div class="round-splits">${r.splits.map(s => `<span class="split-tag">${s.name}: ${formatPrecise(s.durationSec)}</span>`).join('')}</div>`
+          ? `<div class="round-splits">${r.splits.map(s => `<span class="split-tag">${getShortLabel(s)}:${formatPrecise(s.durationSec)}</span>`).join('')}</div>`
           : '';
         html += `
           <div class="round-item">
@@ -900,21 +966,15 @@
       container.innerHTML = html;
     }
 
-    function abortWorkout() {
-      if (confirm('Training wirklich abbrechen? Das unvollständige Training wird nicht gespeichert.')) {
-        clearInterval(state.timerInterval);
-        state.running = false;
-        releaseWakeLock();
-        document.getElementById('headerBadge').textContent = 'AMRAP WOD';
-        switchView('menuView');
-      }
-    }
-
-    function finishWorkout() {
+    function finishWorkout(endedEarly = false) {
       clearInterval(state.timerInterval);
       state.running = false;
       releaseWakeLock();
       beep(1200, 0.5);
+
+      const actualElapsedMin = endedEarly
+        ? Number(((Date.now() - state.startTimeMs) / 60000).toFixed(1))
+        : Math.round(state.durationSec / 60);
 
       const totalRounds = state.completedRounds.length;
       const repsPerRound = state.config.pullups + state.config.pushups + state.config.squats;
@@ -927,7 +987,8 @@
         id: Date.now(),
         date: state.startDateISO,
         startTime: state.startTimeStr,
-        durationMin: Math.round(state.durationSec / 60),
+        durationMin: actualElapsedMin,
+        endedEarly,
         config: { ...state.config },
         totalRounds,
         totalReps,
@@ -938,10 +999,10 @@
       lastCompletedWorkout = workoutRecord;
       saveWorkout(workoutRecord);
 
-      // Summary füllen
       document.getElementById('headerBadge').textContent = 'FERTIG';
+      const earlyNote = endedEarly ? ' (vorzeitig beendet)' : '';
       document.getElementById('summarySubtitle').textContent =
-        `${workoutRecord.date} um ${workoutRecord.startTime} Uhr • ${workoutRecord.durationMin} Min (${workoutRecord.config.pullups}/${workoutRecord.config.pushups}/${workoutRecord.config.squats})`;
+        `${workoutRecord.date} um ${workoutRecord.startTime} Uhr • ${workoutRecord.durationMin} Min${earlyNote} (${workoutRecord.config.pullups}/${workoutRecord.config.pushups}/${workoutRecord.config.squats})`;
       document.getElementById('sumRounds').textContent = totalRounds;
       document.getElementById('sumReps').textContent = totalReps;
       document.getElementById('sumAvgRound').textContent = totalRounds > 0 ? formatPrecise(avgRoundSec) : '–';
@@ -952,7 +1013,7 @@
       } else {
         sumList.innerHTML = workoutRecord.rounds.map(r => {
           const splitHtml = r.splits.length > 0
-            ? `<div class="round-splits">${r.splits.map(s => `<span class="split-tag">${s.name}: ${formatPrecise(s.durationSec)}</span>`).join('')}</div>`
+            ? `<div class="round-splits">${r.splits.map(s => `<span class="split-tag">${getShortLabel(s)}:${formatPrecise(s.durationSec)}</span>`).join('')}</div>`
             : '';
           return `
             <div class="round-item">
@@ -967,8 +1028,6 @@
       }
 
       switchView('summaryView');
-
-      // Automatischer CSV-Download nach Ablauf der Zeit
       downloadSingleCSV(workoutRecord);
     }
 
@@ -997,122 +1056,13 @@
         'Gesamtrunden',
         'Runde_Nr',
         'Rundenzeit_Sek',
-        'Klimmzuege_Sek',
-        'Liegestuetzen_Sek',
-        'Squats_Sek'
+        'KZ_Sek',
+        'LS_Sek',
+        'SQ_Sek'
       ].join(';');
 
       const rows = [header];
 
       workouts.forEach(w => {
-        if (!w.rounds || w.rounds.length === 0) {
-          rows.push([
-            w.date, w.startTime, w.durationMin,
-            w.config.pullups, w.config.pushups, w.config.squats,
-            0, 0, 0, '', '', ''
-          ].join(';'));
-        } else {
-          w.rounds.forEach(r => {
-            const getSplit = (name) => {
-              const found = (r.splits || []).find(s => s.name === name);
-              return found ? String(found.durationSec).replace('.', ',') : '';
-            };
-            rows.push([
-              w.date,
-              w.startTime,
-              w.durationMin,
-              w.config.pullups,
-              w.config.pushups,
-              w.config.squats,
-              w.totalRounds,
-              r.round,
-              String(r.durationSec).replace('.', ','),
-              getSplit('Klimmzüge'),
-              getSplit('Liegestützen'),
-              getSplit('Squats')
-            ].join(';'));
-          });
-        }
-      });
-
-      return '\uFEFF' + rows.join('\n'); // UTF-8 BOM für Excel
-    }
-
-    function triggerDownload(csvText, filename) {
-      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
-
-    function downloadSingleCSV(workout) {
-      if (!workout) return;
-      const safeDate = workout.date.replace(/\./g, '-');
-      const safeTime = workout.startTime.replace(':', '-');
-      const csv = buildCSVContent([workout]);
-      triggerDownload(csv, `Cindy_${safeDate}_${safeTime}.csv`);
-    }
-
-    function exportAllCSV() {
-      const workouts = getWorkouts();
-      if (workouts.length === 0) {
-        alert('Noch keine Trainings zum Exportieren vorhanden.');
-        return;
-      }
-      const csv = buildCSVContent(workouts);
-      triggerDownload(csv, `Cindy_Gesamtverlauf_${new Date().toLocaleDateString('de-DE').replace(/\./g, '-')}.csv`);
-    }
-
-    function renderHistoryAndStats() {
-      const workouts = getWorkouts();
-      document.getElementById('statWorkouts').textContent = workouts.length;
-
-      if (workouts.length === 0) {
-        document.getElementById('statBestRounds').textContent = '0';
-        document.getElementById('statAvgPace').textContent = '–';
-        document.getElementById('historyList').innerHTML = `
-          <div style="color: var(--muted); font-size: 0.85rem; text-align: center; padding: 14px;">
-            Noch keine Trainings aufgezeichnet. Starte dein erstes Cindy-WOD!
-          </div>`;
-        return;
-      }
-
-      const bestRounds = Math.max(...workouts.map(w => w.totalRounds));
-      const validAvg = workouts.filter(w => w.avgRoundSec > 0);
-      const overallAvg = validAvg.length > 0
-        ? validAvg.reduce((sum, w) => sum + w.avgRoundSec, 0) / validAvg.length
-        : 0;
-
-      document.getElementById('statBestRounds').textContent = bestRounds;
-      document.getElementById('statAvgPace').textContent = overallAvg > 0 ? formatPrecise(overallAvg) : '–';
-
-      document.getElementById('historyList').innerHTML = workouts.slice(0, 15).map(w => `
-        <div class="history-item">
-          <div class="history-header">
-            <span class="history-date">📅 ${w.date} • ${w.startTime} Uhr (${w.durationMin} Min)</span>
-            <span class="history-score">${w.totalRounds} Runden</span>
-          </div>
-          <div class="history-meta">
-            <span>Schema: ${w.config.pullups}/${w.config.pushups}/${w.config.squats} (${w.totalReps} Reps)</span>
-            <span>Ø ${w.avgRoundSec > 0 ? formatPrecise(w.avgRoundSec) : '–'}</span>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function backToMenu() {
-      document.getElementById('headerBadge').textContent = 'AMRAP WOD';
-      renderHistoryAndStats();
-      switchView('menuView');
-    }
-
-    // Initiales Laden
-    renderHistoryAndStats();
-  </script>
-</body>
-</html>
+        const durStr = String(w.durationMin).replace('.', ',');
+        if (!w.rounds || w.
